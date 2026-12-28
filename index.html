@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css">
+  <link id="main-css" rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
   <div id="app">
@@ -22,6 +22,29 @@
     </div>
   </div>
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="./js/app.js"></script>
+  <script>
+    (function () {
+      var css = document.getElementById('main-css');
+      fetch('./css/styles.css', { method: 'HEAD' }).then(function (res) {
+        if (!res.ok) css.href = './styles.css';
+      }).catch(function () {
+        css.href = './styles.css';
+      });
+    })();
+  </script>
+  <script type="module">
+    try {
+      await import('./js/app.js');
+    } catch (folderErr) {
+      try {
+        await import('./app.js');
+      } catch (rootErr) {
+        document.getElementById('app').innerHTML =
+          '<div class="boot"><div class="boot-mark">RF</div><p>L’application n’a pas pu démarrer.</p><p>' +
+          (rootErr && rootErr.message ? rootErr.message : rootErr) +
+          '</p></div>';
+      }
+    }
+  </script>
 </body>
 </html>

@@ -1,22 +1,35 @@
-const CACHE = 'renfo-famille-v3';
+const CACHE = 'renfo-famille-v4';
 const ASSETS = [
   './',
   './index.html',
   './css/styles.css',
+  './styles.css',
   './js/app.js',
+  './app.js',
   './js/seed.js',
+  './seed.js',
   './js/storage.js',
+  './storage.js',
   './js/cloud.js',
+  './cloud.js',
   './js/audio.js',
+  './audio.js',
   './js/diagrams.js',
+  './diagrams.js',
   './js/knowledge.js',
+  './knowledge.js',
   './js/supabase-config.js',
+  './supabase-config.js',
   './icon.svg',
   './manifest.webmanifest',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => Promise.all(
+      ASSETS.map((url) => cache.add(url).catch(() => null))
+    ))
+  );
   self.skipWaiting();
 });
 
@@ -30,6 +43,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).catch(() => caches.match('./index.html')))
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
   );
-}
+});
