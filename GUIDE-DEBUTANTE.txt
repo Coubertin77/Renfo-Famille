@@ -1,0 +1,105 @@
+RENFO FAMILLE — GUIDE DÉBUTANTE
+================================
+
+Cette application est SÉPARÉE de GymWord.
+Ne mélangez pas les deux dossiers, ni les deux projets Supabase.
+
+Dossier de l'application :
+Documents → Coubertin Lycée → Renfo Famille
+
+Code famille de départ : 1234
+
+
+1) ESSAYER TOUT DE SUITE SUR L'ORDINATEUR
+-----------------------------------------
+1. Dans le dossier Renfo Famille, clic droit sur start-server.ps1
+2. Exécuter avec PowerShell
+3. Le navigateur s'ouvre sur http://127.0.0.1:8081/
+4. Entrez le code 1234
+
+Sur téléphone, en local, ce n'est pas pratique.
+Pour le téléphone, mettez l'application en ligne (partie 3).
+
+
+2) CE QUE VOUS POUVEZ FAIRE
+---------------------------
+- Accueil : thèmes Abdos, Bras, Jambes, Labo RNP
+- Séance : Tabata 20-10, Tabata 30-10, ou mode libre
+- Ajouter : nouvel exercice avec photo, lien YouTube ou fichier vidéo
+- Plus → Musique : rythme intégré + vos fichiers audio
+- Plus → Connaissances : fiches RNP + vos notes
+- Plus → Profils : vous et vos enfants
+
+Musique :
+- Le rythme intégré est créé par l'application (pas une chanson commerciale)
+- Vous pouvez ajouter VOS fichiers (mp3, etc.) si vous avez le droit de les utiliser
+- Les chansons Spotify / YouTube Music ne peuvent pas être copiées dans l'appli
+
+
+3) SAUVEGARDE EN LIGNE (téléphone + ordinateur)
+-----------------------------------------------
+Il faut un NOUVEAU projet Supabase, pas celui de GymWord.
+
+A. Créer le projet
+1. https://supabase.com → compte
+2. New project
+   - Name : renfo-famille
+   - Region : West EU (Frankfurt)
+3. Attendre 2 minutes
+
+B. Créer les tables
+1. Menu gauche → SQL Editor → New query
+2. Ouvrir le fichier supabase/schema.sql de Renfo Famille
+3. Tout copier, coller, Run
+4. Vous devez voir Success
+
+C. Copier les clés
+1. En haut du projet, cliquez Connect
+   ou Settings → API Keys
+2. Copier Project URL
+3. Copier la clé publishable (sb_publishable_...)
+   C'est l'équivalent de l'ancienne clé anon public.
+   Ne copiez PAS la clé secret (sb_secret_...)
+
+D. Coller les clés
+Les clés sont déjà dans js/supabase-config.js.
+Si l'application affiche Hors ligne, relancez schema.sql
+dans SQL Editor, puis rafraîchissez la page.
+
+
+4) METTRE EN LIGNE POUR LE TÉLÉPHONE
+------------------------------------
+Le plus simple : GitHub Pages, dans un dépôt SÉPARÉ de GymWord.
+
+1. https://github.com → New repository
+2. Nom : Renfo-Famille
+3. Public
+4. uploading an existing file
+5. Glisser TOUT le dossier Renfo Famille
+   (index.html, css, js, supabase, etc.)
+6. Commit changes
+7. Settings → Pages
+   - Source : Deploy from a branch
+   - Branch : main / root
+8. Le lien sera :
+   https://coubertin77.github.io/Renfo-Famille/
+
+Ouvrez CE lien sur l'ordinateur ET le téléphone.
+Sur téléphone : menu du navigateur → Ajouter à l'écran d'accueil.
+
+
+5) APRÈS UNE MODIFICATION
+-------------------------
+1. Modifier les fichiers dans Cursor
+2. Re-uploader sur GitHub (ou git push)
+3. Attendre 1 minute, rafraîchir le lien
+
+
+EN CAS DE PROBLÈME
+------------------
+- Page blanche en local : utilisez start-server.ps1, pas un double-clic sur index.html
+- Pas "En ligne" en haut : supabase-config.js vide ou mal rempli
+- GymWord ne doit pas être modifié : vérifiez que vous êtes dans Renfo Famille
+- Code oublié : le code est dans les réglages, départ 1234
+
+Besoin d'aide ? Revenez dans Cursor et dites à quelle étape vous êtes.
