@@ -1,13 +1,13 @@
-import { defaultState, THEMES } from './seed.js';
-import { diagramSvg } from './diagrams.js';
-import { KNOWLEDGE } from './knowledge.js';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js';
-import { isCloudConfigured } from './supabase-config.js';
+import { defaultState, THEMES } from './seed.js?v=7';
+import { diagramSvg } from './diagrams.js?v=7';
+import { KNOWLEDGE } from './knowledge.js?v=7';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=7';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=7';
+import { isCloudConfigured } from './supabase-config.js?v=7';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
-} from './audio.js';
+} from './audio.js?v=7';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -153,6 +153,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
+    <p class="muted">Version 7</p>
   </form></div>`;
 }
 
@@ -732,7 +733,7 @@ async function boot() {
 
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }
