@@ -1,0 +1,164 @@
+const ink = '#14302c';
+const accent = '#ff6b4a';
+const teal = '#0f9d8e';
+
+function svg(body) {
+  return `<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+    <rect width="240" height="160" rx="18" fill="#eef7f4"/>
+    ${body}
+  </svg>`;
+}
+
+const figures = {
+  tap_plank: svg(`
+    <circle cx="58" cy="58" r="10" fill="${ink}"/>
+    <path d="M68 62 L150 78 L198 70" stroke="${ink}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M92 70 L78 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M150 78 L168 112" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  mountain: svg(`
+    <circle cx="62" cy="52" r="10" fill="${ink}"/>
+    <path d="M72 58 L148 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M90 66 L70 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M148 78 L118 112" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M148 78 L188 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  dog: svg(`
+    <circle cx="168" cy="78" r="10" fill="${ink}"/>
+    <path d="M70 112 L118 52 L168 78" stroke="${ink}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M118 52 L150 112" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  situp: svg(`
+    <circle cx="78" cy="58" r="10" fill="${ink}"/>
+    <path d="M86 66 L128 92 L176 108" stroke="${ink}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M128 92 L108 118" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  iso_push: svg(`
+    <circle cx="70" cy="70" r="10" fill="${ink}"/>
+    <path d="M80 74 L168 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M96 78 L88 112" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M168 86 L196 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  ecc_push: svg(`
+    <circle cx="78" cy="78" r="10" fill="${ink}"/>
+    <path d="M88 82 L170 96" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M104 86 L96 114" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M170 96 L198 114" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 48 L118 78" stroke="${accent}" stroke-width="5" marker-end="url(#a)"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  dips: svg(`
+    <rect x="48" y="78" width="70" height="10" rx="3" fill="${teal}"/>
+    <circle cx="132" cy="52" r="10" fill="${ink}"/>
+    <path d="M132 62 L132 96 L168 118" stroke="${ink}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M132 78 L96 86" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+  `),
+  curl: svg(`
+    <circle cx="120" cy="38" r="10" fill="${ink}"/>
+    <path d="M120 48 L120 100" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 62 L86 92" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 62 L154 92" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 100 L100 132" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 100 L140 132" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+  `),
+  pullover: svg(`
+    <circle cx="70" cy="92" r="10" fill="${ink}"/>
+    <path d="M80 92 H168" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 92 L108 58 L148 42" stroke="${accent}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  swing: svg(`
+    <circle cx="118" cy="40" r="10" fill="${ink}"/>
+    <path d="M118 50 L118 92" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 92 L96 128" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 92 L142 128" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 70 L168 58" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="176" cy="54" r="8" fill="${accent}"/>
+  `),
+  single_squat: svg(`
+    <circle cx="118" cy="36" r="10" fill="${ink}"/>
+    <path d="M118 46 L118 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 86 L96 128" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 70 L156 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 86 L150 108" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+  `),
+  lunge: svg(`
+    <circle cx="108" cy="36" r="10" fill="${ink}"/>
+    <path d="M108 46 L108 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 86 L78 128" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 86 L150 128" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 134 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  side_lunge: svg(`
+    <circle cx="120" cy="36" r="10" fill="${ink}"/>
+    <path d="M120 46 L120 84" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 84 L72 128" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 84 L168 128" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 134 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  plank: svg(`
+    <circle cx="56" cy="70" r="10" fill="${ink}"/>
+    <path d="M66 74 L188 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M86 78 L78 114" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M188 86 L206 114" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  deadlift: svg(`
+    <circle cx="108" cy="40" r="10" fill="${ink}"/>
+    <path d="M108 50 L118 92" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 92 L100 130" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M118 92 L140 130" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M112 70 L86 108" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <rect x="70" y="108" width="28" height="12" rx="3" fill="${accent}"/>
+  `),
+  gaze: svg(`
+    <circle cx="120" cy="42" r="12" fill="${ink}"/>
+    <path d="M120 54 L120 100" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 100 L100 134" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 100 L120 134" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="176" cy="48" r="8" fill="${teal}"/>
+    <path d="M132 42 H164" stroke="${teal}" stroke-width="4"/>
+  `),
+  feet: svg(`
+    <ellipse cx="92" cy="108" rx="22" ry="10" fill="${teal}"/>
+    <ellipse cx="148" cy="108" rx="22" ry="10" fill="${accent}"/>
+    <circle cx="120" cy="42" r="12" fill="${ink}"/>
+    <path d="M120 54 L120 96" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+  `),
+  breath: svg(`
+    <circle cx="120" cy="78" r="36" fill="none" stroke="${teal}" stroke-width="8"/>
+    <circle cx="120" cy="78" r="18" fill="${accent}"/>
+    <path d="M120 28 V48" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>
+  `),
+  walk: svg(`
+    <circle cx="108" cy="36" r="10" fill="${ink}"/>
+    <path d="M108 46 L112 88" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M112 88 L86 128" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M112 88 L146 120" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 134 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  iso_squat: svg(`
+    <circle cx="120" cy="40" r="10" fill="${ink}"/>
+    <path d="M120 50 L120 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 86 L92 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 86 L148 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  default: svg(`
+    <circle cx="120" cy="48" r="14" fill="${ink}"/>
+    <path d="M120 62 L120 104" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 78 L92 100" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 78 L148 100" stroke="${teal}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 104 L102 136" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 104 L138 136" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+  `),
+};
+
+export function diagramSvg(key) {
+  return figures[key] || figures.default;
+}

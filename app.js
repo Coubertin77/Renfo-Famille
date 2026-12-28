@@ -1,0 +1,778 @@
+import { defaultState, THEMES } from './seed.js';
+import { diagramSvg } from './diagrams.js';
+import { KNOWLEDGE } from './knowledge.js';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js';
+import { isCloudConfigured } from './supabase-config.js';
+import {
+  unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
+  startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
+} from './audio.js';
+
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+
+let state = defaultState();
+let view = { name: 'lock', theme: null, exerciseId: null };
+let session = null;
+let sessionTimer = null;
+let cloudStatus = isCloudConfigured() ? 'sync' : 'local';
+let unlocked = false;
+let objectUrls = [];
+
+function toast(message) {
+  toastEl.hidden = false;
+  toastEl.textContent = message;
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(() => { toastEl.hidden = true; }, 2400);
+}
+
+function themeById(id) {
+  return THEMES.find((t) => t.id === id);
+}
+
+function exercisesOf(theme) {
+  return state.exercises.filter((ex) => ex.theme === theme);
+}
+
+function exerciseById(id) {
+  return state.exercises.find((ex) => ex.id === id);
+}
+
+function serializableState() {
+  return {
+    ...state,
+    exercises: state.exercises.map((ex) => ({
+      ...ex,
+      photoUrl: ex.photoUrl?.startsWith('blob:') ? '' : (ex.photoUrl || ''),
+      videoFileUrl: ex.videoFileUrl?.startsWith('blob:') ? '' : (ex.videoFileUrl || ''),
+    })),
+    tracks: state.tracks.map((track) => ({
+      ...track,
+      url: track.url?.startsWith('blob:') ? '' : (track.url || ''),
+    })),
+  };
+}
+
+function persist() {
+  state.updatedAt = new Date().toISOString();
+  const payload = serializableState();
+  saveLocal(payload);
+  if (isCloudConfigured()) {
+    cloudStatus = 'sync';
+    pushCloudData(payload).then(() => {
+      cloudStatus = 'online';
+      const badge = document.querySelector('[data-cloud]');
+      if (badge) badge.textContent = cloudLabel();
+    }).catch(() => {
+      cloudStatus = 'error';
+    });
+  }
+}
+
+function cloudLabel() {
+  if (!isCloudConfigured()) return 'Local';
+  if (cloudStatus === 'online') return 'En ligne';
+  if (cloudStatus === 'error') return 'Hors ligne';
+  return 'Sync…';
+}
+
+function youtubeEmbed(url) {
+  if (!url) return '';
+  const match = url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
+  return match ? `https://www.youtube.com/embed/${match[1]}` : '';
+}
+
+function mediaHtml(ex) {
+  if (ex.videoUrl && youtubeEmbed(ex.videoUrl)) {
+    return `<div class="media-box"><iframe src="${youtubeEmbed(ex.videoUrl)}" allowfullscreen title="Vidéo"></iframe></div>`;
+  }
+  if (ex.videoFileUrl) {
+    return `<div class="media-box"><video src="${ex.videoFileUrl}" controls playsinline></video></div>`;
+  }
+  if (ex.photoUrl) {
+    return `<div class="media-box"><img src="${ex.photoUrl}" alt="${ex.name}"></div>`;
+  }
+  return `<div class="media-box">${diagramSvg(ex.diagram)}</div>`;
+}
+
+function thumbHtml(ex) {
+  if (ex.photoUrl) return `<div class="thumb"><img src="${ex.photoUrl}" alt=""></div>`;
+  return `<div class="thumb">${diagramSvg(ex.diagram)}</div>`;
+}
+
+function nav(active) {
+  const items = [
+    ['home', '🏠', 'Accueil'],
+    ['session-setup', '▶️', 'Séance'],
+    ['tabata', '⏱️', 'Tabata'],
+    ['add', '➕', 'Ajouter'],
+    ['more', '☰', 'Plus'],
+  ];
+  return `<nav class="nav">${items.map(([id, icon, label]) => `
+    <button class="${active === id ? 'active' : ''}" data-go="${id}">
+      <span>${icon}</span>${label}
+    </button>`).join('')}</nav>`;
+}
+
+function topbar() {
+  const profile = state.profiles.find((p) => p.id === state.activeProfileId);
+  return `<header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">RF</div>
+      <div>
+        <h1>Renfo Famille</h1>
+        <p>${profile ? profile.name : 'Famille'} · <span data-cloud>${cloudLabel()}</span></p>
+      </div>
+    </div>
+    <button class="chip" data-go="profiles">${profile ? profile.name : 'Profil'}</button>
+  </header>`;
+}
+
+function renderLock() {
+  app.innerHTML = `<div class="lock"><form class="card form" id="lock-form">
+    <div class="brand"><div class="brand-mark">RF</div><div><h1>Renfo Famille</h1><p>Séances pour vous et vos enfants</p></div></div>
+    <label>Code famille
+      <input name="pin" inputmode="numeric" maxlength="8" placeholder="1234" autofocus>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Entrer</button>
+    <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
+  </form></div>`;
+}
+
+function renderHome() {
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <section class="hero">
+      <p>Prêt pour bouger ?</p>
+      <h2>Une séance claire,<br>sur ordi ou téléphone.</h2>
+      <p>Choisissez un thème, lancez un Tabata 20-10 ou 30-10, et gardez vos fiches à jour.</p>
+      <div class="hero-actions">
+        <button class="btn" data-go="session-setup">Lancer une séance</button>
+        <button class="btn btn-ghost" data-go="tabata">Tabata</button>
+      </div>
+    </section>
+    <div class="grid-themes">
+      ${THEMES.map((theme) => `
+        <button class="theme-card" data-theme="${theme.id}">
+          <div class="emoji">${theme.emoji}</div>
+          <h3>${theme.name}</h3>
+          <p>${theme.blurb} · ${exercisesOf(theme.id).length} exercices</p>
+        </button>`).join('')}
+    </div>
+    <div class="section-title"><h3>Raccourcis</h3></div>
+    <div class="wrap">
+      <button class="btn btn-soft" data-go="knowledge">Connaissances RNP</button>
+      <button class="btn btn-soft" data-go="music">Musique</button>
+      <button class="btn btn-soft" data-go="add">Ajouter un exercice</button>
+    </div>
+  </div>${nav('home')}`;
+}
+
+function renderTheme() {
+  const theme = themeById(view.theme);
+  const list = exercisesOf(view.theme);
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head">
+      <button class="btn btn-soft" data-go="home">← Retour</button>
+      <h2>${theme.emoji} ${theme.name}</h2>
+      <p class="muted">${theme.blurb}</p>
+    </div>
+    <div class="exercise-list">
+      ${list.map((ex) => `
+        <button class="exercise-card" data-exercise="${ex.id}">
+          ${thumbHtml(ex)}
+          <div>
+            <h3>${ex.name}</h3>
+            <p>${ex.cues}</p>
+          </div>
+        </button>`).join('') || '<p class="muted">Aucun exercice pour le moment.</p>'}
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" data-start-theme="${theme.id}">Séance ${theme.name}</button>
+      <button class="btn btn-soft" data-go="add" data-theme-add="${theme.id}">Ajouter ici</button>
+    </div>
+  </div>${nav('home')}`;
+}
+
+function renderExercise() {
+  const ex = exerciseById(view.exerciseId);
+  if (!ex) return renderHome();
+  const theme = themeById(ex.theme);
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <button class="btn btn-soft" data-theme="${ex.theme}">← ${theme.name}</button>
+    <div class="page-head"><h2>${ex.name}</h2><p class="muted">${theme.emoji} ${theme.name} · ${ex.tempo || ''}</p></div>
+    ${mediaHtml(ex)}
+    <div class="card" style="margin-top:0.8rem">
+      <p class="detail-cues">${ex.cues}</p>
+      ${ex.child ? `<p><strong>Enfants :</strong> ${ex.child.replace(/^Version enfant\s*:\s*/i, '')}</p>` : ''}
+      ${ex.note ? `<p class="muted">${ex.note}</p>` : ''}
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" data-edit="${ex.id}">Modifier / ajouter un média</button>
+      ${ex.custom ? `<button class="btn btn-danger" data-delete="${ex.id}">Supprimer</button>` : ''}
+    </div>
+  </div>${nav('home')}`;
+}
+
+function renderAdd(editId) {
+  const ex = editId ? exerciseById(editId) : null;
+  const theme = ex?.theme || view.theme || 'abdos';
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head"><h2>${ex ? 'Modifier l’exercice' : 'Ajouter un exercice'}</h2>
+    <p class="muted">Photo, schéma déjà fourni, ou vidéo YouTube / fichier.</p></div>
+    <form class="card form" id="exercise-form">
+      <input type="hidden" name="exerciseId" value="${ex?.id || ''}">
+      <label>Nom <input name="name" required value="${ex?.name || ''}" placeholder="Ex. Superman"></label>
+      <label>Thème
+        <select name="theme">${THEMES.map((t) => `<option value="${t.id}" ${t.id === theme ? 'selected' : ''}>${t.name}</option>`).join('')}</select>
+      </label>
+      <label>Consigne <textarea name="cues" rows="3" required placeholder="Comment faire le mouvement">${ex?.cues || ''}</textarea></label>
+      <label>Version enfants <input name="child" value="${ex?.child || ''}" placeholder="Optionnel"></label>
+      <label>Photo ou schéma <input name="photo" type="file" accept="image/*"></label>
+      <label>Lien vidéo YouTube <input name="videoUrl" value="${ex?.videoUrl || ''}" placeholder="https://youtu.be/..."></label>
+      <label>Ou fichier vidéo <input name="videoFile" type="file" accept="video/*"></label>
+      <button class="btn btn-primary btn-block" type="submit">Enregistrer</button>
+    </form>
+  </div>${nav('add')}`;
+}
+
+function renderSessionSetup(preset) {
+  const rounds = state.settings.rounds || 8;
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head"><h2>${preset ? 'Tabata' : 'Préparer une séance'}</h2>
+    <p class="muted">Le chrono enchaîne les exercices du thème choisi.</p></div>
+    <form class="card form" id="session-form">
+      <label>Thème
+        <select name="theme">
+          <option value="mix">Mix famille</option>
+          ${THEMES.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}
+        </select>
+      </label>
+      <label>Mode
+        <select name="mode">
+          <option value="20-10" ${preset === '20-10' || !preset ? 'selected' : ''}>Tabata 20 s / 10 s</option>
+          <option value="30-10" ${preset === '30-10' ? 'selected' : ''}>Tabata 30 s / 10 s</option>
+          <option value="free">Libre, je passe à la main</option>
+        </select>
+      </label>
+      <label>Tours <input name="rounds" type="number" min="1" max="20" value="${rounds}"></label>
+      <label>Son
+        <select name="soundMode">
+          <option value="both" ${state.settings.soundMode === 'both' ? 'selected' : ''}>Musique + bips</option>
+          <option value="music" ${state.settings.soundMode === 'music' ? 'selected' : ''}>Musique seulement</option>
+          <option value="beeps" ${state.settings.soundMode === 'beeps' ? 'selected' : ''}>Bips seulement</option>
+          <option value="mute" ${state.settings.soundMode === 'mute' ? 'selected' : ''}>Silence</option>
+        </select>
+      </label>
+      <button class="btn btn-coral btn-block" type="submit">C’est parti</button>
+    </form>
+  </div>${nav(preset ? 'tabata' : 'session-setup')}`;
+}
+
+function currentSessionExercise() {
+  if (!session) return null;
+  return session.list[session.index % session.list.length];
+}
+
+function renderSession() {
+  const ex = currentSessionExercise();
+  const phaseClass = session.phase === 'work' ? 'work' : session.phase === 'rest' ? 'rest' : 'ready';
+  const phaseLabel = session.phase === 'work' ? 'EFFORT' : session.phase === 'rest' ? 'REPOS' : session.phase === 'done' ? 'TERMINÉ' : 'PRÊT';
+  app.innerHTML = `<div class="session ${phaseClass}">
+    <div class="row" style="justify-content:space-between">
+      <button class="btn" data-stop-session>Quitter</button>
+      <strong>${session.round}/${session.rounds}</strong>
+    </div>
+    <div>
+      <p class="phase">${phaseLabel}</p>
+      <div class="timer-ring"><strong>${session.remaining}</strong></div>
+      <div class="session-exercise">
+        <h2>${ex ? ex.name : 'Séance finie'}</h2>
+        <p>${ex ? ex.cues : 'Bravo, la séance est enregistrée.'}</p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      ${session.mode === 'free' && session.phase !== 'done' ? '<button class="btn btn-block" data-next-free>Exercice suivant</button>' : ''}
+      ${session.phase === 'done' ? '<button class="btn btn-block" data-go="home">Retour à l’accueil</button>' : ''}
+    </div>
+  </div>`;
+}
+
+function renderKnowledge() {
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head">
+      <button class="btn btn-soft" data-go="more">← Plus</button>
+      <h2>Connaissances RNP</h2>
+      <p class="muted">Fiches rédigées à partir des pages publiques de LabO RNP, avec lien vers la source. Les exercices filmés de leur formation restent chez eux : ajoutez les vôtres dans Labo RNP.</p>
+    </div>
+    <div class="stack">
+      ${KNOWLEDGE.map((item) => `
+        <article class="knowledge-card">
+          <h3>${item.title}</h3>
+          <p>${item.body}</p>
+          <p><a href="${item.source}" target="_blank" rel="noopener">Lire la source</a></p>
+        </article>`).join('')}
+    </div>
+    <form class="card form" id="note-form" style="margin-top:1rem">
+      <label>Ma note de formation
+        <textarea name="note" rows="3" placeholder="Ce que vous voulez retenir pour vos séances"></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">Enregistrer la note</button>
+    </form>
+    <div class="stack" style="margin-top:0.8rem">
+      ${state.notes.map((n) => `<article class="card"><p>${n.text}</p><p class="muted">${n.date}</p></article>`).join('')}
+    </div>
+  </div>${nav('more')}`;
+}
+
+function renderMusic() {
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head">
+      <button class="btn btn-soft" data-go="more">← Plus</button>
+      <h2>Musique Tabata</h2>
+      <p class="muted">Deux sources : un rythme libre intégré, et vos propres fichiers audio.</p>
+    </div>
+    <div class="card form">
+      <label>Volume
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="${state.settings.volume}">
+      </label>
+      <p class="muted">Le rythme intégré est généré par l’application, sans chanson commerciale. Pour une chanson Tabata, ajoutez un fichier dont vous avez le droit d’usage.</p>
+      <label>Ajouter un fichier audio
+        <input id="track-file" type="file" accept="audio/*">
+      </label>
+    </div>
+    <div class="card" style="margin-top:0.8rem">
+      <div class="track"><strong>Rythme intégré</strong><span class="muted">toujours dispo</span></div>
+      ${state.tracks.map((t) => `
+        <div class="track">
+          <span>${t.name}</span>
+          <button class="btn btn-soft" data-play-track="${t.id}">Écouter</button>
+        </div>`).join('') || '<p class="muted">Aucun fichier perso pour le moment.</p>'}
+    </div>
+  </div>${nav('more')}`;
+}
+
+function renderProfiles() {
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head"><h2>Profils</h2></div>
+    <div class="stack">
+      ${state.profiles.map((p) => `
+        <button class="btn ${p.id === state.activeProfileId ? 'btn-primary' : 'btn-soft'} btn-block" data-profile="${p.id}">${p.name}</button>
+      `).join('')}
+    </div>
+    <form class="card form" id="profile-form" style="margin-top:1rem">
+      <label>Nouveau profil <input name="name" required placeholder="Prénom"></label>
+      <button class="btn btn-primary" type="submit">Ajouter</button>
+    </form>
+  </div>${nav('more')}`;
+}
+
+function renderMore() {
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head"><h2>Plus</h2></div>
+    <div class="stack">
+      <button class="btn btn-soft btn-block" data-go="knowledge">Connaissances Labo RNP</button>
+      <button class="btn btn-soft btn-block" data-go="music">Musique et fichiers audio</button>
+      <button class="btn btn-soft btn-block" data-go="profiles">Profils famille</button>
+      <button class="btn btn-soft btn-block" data-go="settings">Réglages et code</button>
+    </div>
+    <div class="card" style="margin-top:1rem">
+      <p><strong>Sauvegarde :</strong> ${isCloudConfigured() ? 'en ligne dès que Supabase est configuré.' : 'pour l’instant sur cet appareil. Suivez GUIDE-DEBUTANTE.txt pour la sauvegarde en ligne.'}</p>
+    </div>
+  </div>${nav('more')}`;
+}
+
+function renderSettings() {
+  app.innerHTML = `<div class="shell">
+    ${topbar()}
+    <div class="page-head">
+      <button class="btn btn-soft" data-go="more">← Plus</button>
+      <h2>Réglages</h2>
+    </div>
+    <form class="card form" id="settings-form">
+      <label>Nouveau code famille <input name="pin" value="${state.pin}" maxlength="8"></label>
+      <label>Tours Tabata par défaut <input name="rounds" type="number" min="1" max="20" value="${state.settings.rounds}"></label>
+      <button class="btn btn-primary" type="submit">Enregistrer</button>
+    </form>
+  </div>${nav('more')}`;
+}
+
+function render() {
+  if (!unlocked) return renderLock();
+  if (session) return renderSession();
+  const map = {
+    home: renderHome,
+    theme: renderTheme,
+    exercise: renderExercise,
+    add: () => renderAdd(view.exerciseId),
+    'session-setup': () => renderSessionSetup(),
+    tabata: () => renderSessionSetup('20-10'),
+    knowledge: renderKnowledge,
+    music: renderMusic,
+    profiles: renderProfiles,
+    more: renderMore,
+    settings: renderSettings,
+  };
+  (map[view.name] || renderHome)();
+}
+
+function go(name, extra = {}) {
+  view = { name, theme: extra.theme || view.theme, exerciseId: extra.exerciseId || null };
+  render();
+}
+
+function pickExercises(theme) {
+  if (theme === 'mix') {
+    return THEMES.flatMap((t) => exercisesOf(t.id)).slice(0, 12);
+  }
+  return exercisesOf(theme);
+}
+
+async function resolveTrackUrl(track) {
+  if (track.url) return track.url;
+  if (track.mediaId) {
+    const blob = await getMedia(track.mediaId);
+    if (!blob) return '';
+    const url = URL.createObjectURL(blob);
+    objectUrls.push(url);
+    return url;
+  }
+  return '';
+}
+
+async function startMusicForSession() {
+  const mode = state.settings.soundMode;
+  const volume = Number(state.settings.volume) || 0.8;
+  stopAllMusic();
+  if (mode === 'mute' || mode === 'beeps') return;
+  const custom = state.tracks[0];
+  if (custom) {
+    const url = await resolveTrackUrl(custom);
+    if (url) {
+      startUserTrack(url, volume);
+      return;
+    }
+  }
+  startGeneratedMusic(volume);
+}
+
+function beepForPhase() {
+  const mode = state.settings.soundMode;
+  if (mode === 'mute' || mode === 'music') return;
+  const volume = Number(state.settings.volume) || 0.8;
+  if (session.phase === 'work') playWorkBeep(volume);
+  if (session.phase === 'rest') playRestBeep(volume);
+}
+
+function finishSession() {
+  clearInterval(sessionTimer);
+  sessionTimer = null;
+  stopAllMusic();
+  playEndBeep(Number(state.settings.volume) || 0.8);
+  session.phase = 'done';
+  session.remaining = 0;
+  state.history.unshift({
+    date: new Date().toLocaleString('fr-FR'),
+    profileId: state.activeProfileId,
+    theme: session.theme,
+    mode: session.mode,
+  });
+  persist();
+  render();
+}
+
+function tickSession() {
+  if (!session || session.mode === 'free') return;
+  session.remaining -= 1;
+  if (session.remaining <= 3 && session.remaining > 0 && state.settings.soundMode !== 'mute' && state.settings.soundMode !== 'music') {
+    playTick(Number(state.settings.volume) || 0.8);
+  }
+  if (session.remaining > 0) {
+    render();
+    return;
+  }
+  if (session.phase === 'ready') {
+    session.phase = 'work';
+    session.remaining = session.work;
+    beepForPhase();
+    render();
+    return;
+  }
+  if (session.phase === 'work') {
+    session.phase = 'rest';
+    session.remaining = session.rest;
+    beepForPhase();
+    render();
+    return;
+  }
+  if (session.phase === 'rest') {
+    session.index += 1;
+    session.round += 1;
+    if (session.round > session.rounds) {
+      finishSession();
+      return;
+    }
+    session.phase = 'work';
+    session.remaining = session.work;
+    beepForPhase();
+    render();
+  }
+}
+
+async function startSession(form) {
+  unlockAudio();
+  const theme = form.theme.value;
+  const mode = form.mode.value;
+  const rounds = Number(form.rounds.value) || 8;
+  state.settings.soundMode = form.soundMode.value;
+  state.settings.rounds = rounds;
+  persist();
+  const list = pickExercises(theme);
+  if (!list.length) {
+    toast('Ajoutez d’abord un exercice dans ce thème.');
+    return;
+  }
+  const work = mode === '30-10' ? 30 : 20;
+  session = {
+    theme,
+    mode,
+    rounds,
+    list,
+    index: 0,
+    round: 1,
+    work,
+    rest: 10,
+    phase: mode === 'free' ? 'work' : 'ready',
+    remaining: mode === 'free' ? 0 : 5,
+  };
+  await startMusicForSession();
+  if (mode !== 'free') {
+    sessionTimer = setInterval(tickSession, 1000);
+  }
+  render();
+}
+
+function stopSession() {
+  clearInterval(sessionTimer);
+  sessionTimer = null;
+  stopAllMusic();
+  session = null;
+  go('home');
+}
+
+async function fileToStoredUrl(file, folder) {
+  if (isCloudConfigured()) {
+    try {
+      const url = await uploadMedia(file, folder);
+      if (url) return { url };
+    } catch {
+      toast('Envoi en ligne impossible, fichier gardé sur cet appareil.');
+    }
+  }
+  const mediaId = `${folder}-${Date.now()}`;
+  await putMedia(mediaId, file);
+  const url = URL.createObjectURL(file);
+  objectUrls.push(url);
+  return { url, mediaId };
+}
+
+async function hydrateMedia() {
+  for (const ex of state.exercises) {
+    if (ex.photoMediaId && !ex.photoUrl?.startsWith('http')) {
+      const blob = await getMedia(ex.photoMediaId);
+      if (blob) ex.photoUrl = URL.createObjectURL(blob);
+    }
+    if (ex.videoMediaId && !ex.videoFileUrl?.startsWith('http')) {
+      const blob = await getMedia(ex.videoMediaId);
+      if (blob) ex.videoFileUrl = URL.createObjectURL(blob);
+    }
+  }
+}
+
+async function saveExercise(form) {
+  const id = form.exerciseId.value || `ex-${Date.now()}`;
+  const existing = exerciseById(id);
+  const payload = {
+    id,
+    theme: form.theme.value,
+    name: form.name.value.trim(),
+    cues: form.cues.value.trim(),
+    child: form.child.value.trim(),
+    tempo: existing?.tempo || 'Libre',
+    diagram: existing?.diagram || 'default',
+    photoUrl: existing?.photoUrl || '',
+    photoMediaId: existing?.photoMediaId || '',
+    videoUrl: form.videoUrl.value.trim(),
+    videoFileUrl: existing?.videoFileUrl || '',
+    videoMediaId: existing?.videoMediaId || '',
+    custom: existing ? existing.custom : true,
+    note: existing?.note || '',
+  };
+
+  const photo = form.photo.files[0];
+  if (photo) {
+    const compressed = await compressImage(photo);
+    const stored = await fileToStoredUrl(compressed, 'photos');
+    payload.photoUrl = stored.url;
+    payload.photoMediaId = stored.mediaId || '';
+  }
+
+  const videoFile = form.videoFile.files[0];
+  if (videoFile) {
+    if (videoFile.size > 25 * 1024 * 1024) {
+      toast('Vidéo trop lourde : utilisez plutôt un lien YouTube.');
+    } else {
+      const stored = await fileToStoredUrl(videoFile, 'videos');
+      payload.videoFileUrl = stored.url;
+      payload.videoMediaId = stored.mediaId || '';
+    }
+  }
+
+  if (existing) {
+    state.exercises = state.exercises.map((ex) => (ex.id === id ? { ...ex, ...payload } : ex));
+  } else {
+    state.exercises.push(payload);
+  }
+  persist();
+  toast('Exercice enregistré');
+  go('exercise', { exerciseId: id, theme: payload.theme });
+}
+
+async function addTrack(file) {
+  const stored = await fileToStoredUrl(file, 'audio');
+  state.tracks.unshift({
+    id: `trk-${Date.now()}`,
+    name: file.name,
+    url: stored.url.startsWith('http') ? stored.url : '',
+    mediaId: stored.mediaId || '',
+  });
+  persist();
+  toast('Musique ajoutée');
+  renderMusic();
+}
+
+async function boot() {
+  const local = loadLocal();
+  if (local?.exercises?.length) state = { ...defaultState(), ...local, settings: { ...defaultState().settings, ...local.settings } };
+
+  if (isCloudConfigured()) {
+    try {
+      const cloud = await fetchCloudData();
+      if (cloud?.exercises?.length) {
+        const localTime = Date.parse(state.updatedAt || 0);
+        const cloudTime = Date.parse(cloud.updatedAt || 0);
+        if (cloudTime >= localTime) state = { ...defaultState(), ...cloud, settings: { ...defaultState().settings, ...cloud.settings } };
+      } else {
+        await pushCloudData(state);
+      }
+      cloudStatus = 'online';
+    } catch {
+      cloudStatus = 'error';
+    }
+  }
+
+  await hydrateMedia();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  render();
+}
+
+app.addEventListener('click', async (event) => {
+  const btn = event.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.themeAdd) view.theme = btn.dataset.themeAdd;
+  if (btn.dataset.go) go(btn.dataset.go);
+  if (btn.dataset.theme) go('theme', { theme: btn.dataset.theme });
+  if (btn.dataset.exercise) go('exercise', { exerciseId: btn.dataset.exercise });
+  if (btn.dataset.edit) go('add', { exerciseId: btn.dataset.edit });
+  if (btn.dataset.startTheme) {
+    go('session-setup');
+    const select = document.querySelector('#session-form select[name="theme"]');
+    if (select) select.value = btn.dataset.startTheme;
+  }
+  if (btn.dataset.delete) {
+    state.exercises = state.exercises.filter((ex) => ex.id !== btn.dataset.delete);
+    persist();
+    go('theme', { theme: view.theme });
+  }
+  if (btn.dataset.profile) {
+    state.activeProfileId = btn.dataset.profile;
+    persist();
+    go('home');
+  }
+  if (btn.dataset.stopSession) stopSession();
+  if (btn.dataset.nextFree && session) {
+    session.index += 1;
+    session.round += 1;
+    if (session.round > session.rounds) finishSession();
+    else render();
+  }
+  if (btn.dataset.playTrack) {
+    unlockAudio();
+    const track = state.tracks.find((t) => t.id === btn.dataset.playTrack);
+    const url = await resolveTrackUrl(track);
+    startUserTrack(url, Number(state.settings.volume) || 0.8);
+  }
+});
+
+app.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const formId = form.getAttribute('id');
+  if (formId === 'lock-form') {
+    if (form.pin.value === state.pin) {
+      unlocked = true;
+      unlockAudio();
+      go('home');
+    } else {
+      toast('Code incorrect');
+    }
+  }
+  if (formId === 'exercise-form') await saveExercise(form);
+  if (formId === 'session-form') await startSession(form);
+  if (formId === 'note-form') {
+    const text = form.note.value.trim();
+    if (!text) return;
+    state.notes.unshift({ text, date: new Date().toLocaleString('fr-FR') });
+    persist();
+    renderKnowledge();
+  }
+  if (formId === 'profile-form') {
+    const name = form.name.value.trim();
+    if (!name) return;
+    const id = `p-${Date.now()}`;
+    state.profiles.push({ id, name });
+    state.activeProfileId = id;
+    persist();
+    go('home');
+  }
+  if (formId === 'settings-form') {
+    state.pin = form.pin.value.trim() || '1234';
+    state.settings.rounds = Number(form.rounds.value) || 8;
+    persist();
+    toast('Réglages enregistrés');
+  }
+});
+
+app.addEventListener('change', async (event) => {
+  if (event.target.id === 'volume') {
+    state.settings.volume = Number(event.target.value);
+    setUserVolume(state.settings.volume);
+    persist();
+  }
+  if (event.target.id === 'track-file' && event.target.files[0]) {
+    await addTrack(event.target.files[0]);
+  }
+});
+
+boot();
