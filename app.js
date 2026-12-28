@@ -96,6 +96,22 @@ function mediaHtml(ex) {
   return `<div class="media-box">${diagramSvg(ex.diagram)}</div>`;
 }
 
+function sessionMediaHtml(ex) {
+  if (!ex) return '';
+  if (ex.photoUrl) {
+    return `<div class="session-visual"><img src="${ex.photoUrl}" alt="${ex.name}"></div>`;
+  }
+  return `<div class="session-visual">${diagramSvg(ex.diagram)}</div>`;
+}
+
+function selectedExerciseIds() {
+  const saved = state.settings.tabataExerciseIds;
+  if (Array.isArray(saved) && saved.length) {
+    return saved.filter((id) => exerciseById(id));
+  }
+  return state.exercises.map((ex) => ex.id);
+}
+
 function thumbHtml(ex) {
   if (ex.photoUrl) return `<div class="thumb"><img src="${ex.photoUrl}" alt=""></div>`;
   return `<div class="thumb">${diagramSvg(ex.diagram)}</div>`;
@@ -242,17 +258,12 @@ function renderAdd(editId) {
 
 function renderSessionSetup(preset) {
   const rounds = state.settings.rounds || 8;
+  const selected = new Set(selectedExerciseIds());
   app.innerHTML = `<div class="shell">
     ${topbar()}
     <div class="page-head"><h2>${preset ? 'Tabata' : 'Préparer une séance'}</h2>
-    <p class="muted">Le chrono enchaîne les exercices du thème choisi.</p></div>
+    <p class="muted">Cochez les exercices parmi toute la liste, puis lancez le chrono.</p></div>
     <form class="card form" id="session-form">
-      <label>Thème
-        <select name="theme">
-          <option value="mix">Mix famille</option>
-          ${THEMES.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}
-        </select>
-      </label>
       <label>Mode
         <select name="mode">
           <option value="20-10" ${preset === '20-10' || !preset ? 'selected' : ''}>Tabata 20 s / 10 s</option>
@@ -260,7 +271,7 @@ function renderSessionSetup(preset) {
           <option value="free">Libre, je passe à la main</option>
         </select>
       </label>
-      <label>Tours <input name="rounds" type="number" min="1" max="20" value="${rounds}"></label>
+      <label>Tours <input name="rounds" type="number" min="1" max="30" value="${rounds}"></label>
       <label>Son
         <select name="soundMode">
           <option value="both" ${state.settings.soundMode === 'both' ? 'selected' : ''}>Musique + bips</option>
@@ -269,6 +280,25 @@ function renderSessionSetup(preset) {
           <option value="mute" ${state.settings.soundMode === 'mute' ? 'selected' : ''}>Silence</option>
         </select>
       </label>
+      <div class="pick-toolbar">
+        <strong>Exercices</strong>
+        <div class="wrap">
+          <button class="btn btn-soft" type="button" data-select-all="1">Tout cocher</button>
+          <button class="btn btn-soft" type="button" data-select-none="1">Tout décocher</button>
+        </div>
+      </div>
+      ${THEMES.map((theme) => `
+        <div class="pick-group">
+          <div class="pick-group-head">
+            <span>${theme.emoji} ${theme.name}</span>
+            <button class="btn btn-soft" type="button" data-select-theme="${theme.id}">Ce thème</button>
+          </div>
+          ${exercisesOf(theme.id).map((ex) => `
+            <label class="pick-item">
+              <input type="checkbox" name="exerciseIds" value="${ex.id}" ${selected.has(ex.id) ? 'checked' : ''}>
+              <span>${ex.name}</span>
+            </label>`).join('') || '<p class="muted">Aucun exercice</p>'}
+        </div>`).join('')}
       <button class="btn btn-coral btn-block" type="submit">C’est parti</button>
     </form>
   </div>${nav(preset ? 'tabata' : 'session-setup')}`;
@@ -279,25 +309,46 @@ function currentSessionExercise() {
   return session.list[session.index % session.list.length];
 }
 
+function sessionDisplayExercise() {
+  if (!session) return null;
+  if (session.phase === 'rest' && session.round < session.rounds) {
+    return session.list[(session.index + 1) % session.list.length];
+  }
+  return currentSessionExercise();
+}
+
 function renderSession() {
-  const ex = currentSessionExercise();
-  const phaseClass = session.phase === 'work' ? 'work' : session.phase === 'rest' ? 'rest' : 'ready';
+  const ex = sessionDisplayExercise();
+  const phaseClass = session.phase === 'work' ? 'work' : session.phase === 'rest' ? 'rest' : session.phase === 'done' ? 'ready' : 'ready';
   const phaseLabel = session.phase === 'work' ? 'EFFORT' : session.phase === 'rest' ? 'REPOS' : session.phase === 'done' ? 'TERMINÉ' : 'PRÊT';
+  const title = session.phase === 'done'
+    ? 'Séance finie'
+    : session.phase === 'rest' && session.round < session.rounds
+      ? (ex ? ex.name : '')
+      : (ex ? ex.name : 'Séance finie');
+  const subtitle = session.phase === 'done'
+    ? 'Bravo, la séance est enregistrée.'
+    : session.phase === 'rest' && session.round < session.rounds
+      ? 'Préparez le prochain exercice'
+      : (ex ? ex.cues : '');
   app.innerHTML = `<div class="session ${phaseClass}">
-    <div class="row" style="justify-content:space-between">
-      <button class="btn" data-stop-session>Quitter</button>
-      <strong>${session.round}/${session.rounds}</strong>
+    <div class="session-top">
+      <button class="btn" data-stop-session="1">Quitter</button>
+      <div class="session-meta">
+        <span class="phase">${phaseLabel}</span>
+        <span class="session-time">${session.mode === 'free' && session.phase !== 'done' ? 'Libre' : session.remaining + ' s'}</span>
+        <span>${session.round}/${session.rounds}</span>
+      </div>
     </div>
-    <div>
-      <p class="phase">${phaseLabel}</p>
-      <div class="timer-ring"><strong>${session.remaining}</strong></div>
+    <div class="session-main">
+      ${session.phase === 'done' ? '' : sessionMediaHtml(ex)}
       <div class="session-exercise">
-        <h2>${ex ? ex.name : 'Séance finie'}</h2>
-        <p>${ex ? ex.cues : 'Bravo, la séance est enregistrée.'}</p>
+        <h2>${title}</h2>
+        <p>${subtitle}</p>
       </div>
     </div>
     <div class="hero-actions">
-      ${session.mode === 'free' && session.phase !== 'done' ? '<button class="btn btn-block" data-next-free>Exercice suivant</button>' : ''}
+      ${session.mode === 'free' && session.phase !== 'done' ? '<button class="btn btn-block" data-next-free="1">Exercice suivant</button>' : ''}
       ${session.phase === 'done' ? '<button class="btn btn-block" data-go="home">Retour à l’accueil</button>' : ''}
     </div>
   </div>`;
@@ -430,11 +481,9 @@ function go(name, extra = {}) {
   render();
 }
 
-function pickExercises(theme) {
-  if (theme === 'mix') {
-    return THEMES.flatMap((t) => exercisesOf(t.id)).slice(0, 12);
-  }
-  return exercisesOf(theme);
+function pickExercises(ids) {
+  const wanted = new Set(ids);
+  return state.exercises.filter((ex) => wanted.has(ex.id));
 }
 
 async function resolveTrackUrl(track) {
@@ -530,20 +579,21 @@ function tickSession() {
 
 async function startSession(form) {
   unlockAudio();
-  const theme = form.theme.value;
   const mode = form.mode.value;
   const rounds = Number(form.rounds.value) || 8;
+  const ids = [...form.querySelectorAll('input[name="exerciseIds"]:checked')].map((input) => input.value);
   state.settings.soundMode = form.soundMode.value;
   state.settings.rounds = rounds;
+  state.settings.tabataExerciseIds = ids;
   persist();
-  const list = pickExercises(theme);
+  const list = pickExercises(ids);
   if (!list.length) {
-    toast('Ajoutez d’abord un exercice dans ce thème.');
+    toast('Cochez au moins un exercice.');
     return;
   }
   const work = mode === '30-10' ? 30 : 20;
   session = {
-    theme,
+    theme: 'custom',
     mode,
     rounds,
     list,
@@ -697,8 +747,26 @@ app.addEventListener('click', async (event) => {
   if (btn.dataset.edit) go('add', { exerciseId: btn.dataset.edit });
   if (btn.dataset.startTheme) {
     go('session-setup');
-    const select = document.querySelector('#session-form select[name="theme"]');
-    if (select) select.value = btn.dataset.startTheme;
+    document.querySelectorAll('#session-form input[name="exerciseIds"]').forEach((input) => {
+      const ex = exerciseById(input.value);
+      input.checked = Boolean(ex && ex.theme === btn.dataset.startTheme);
+    });
+  }
+  if ('selectAll' in btn.dataset) {
+    document.querySelectorAll('#session-form input[name="exerciseIds"]').forEach((input) => {
+      input.checked = true;
+    });
+  }
+  if ('selectNone' in btn.dataset) {
+    document.querySelectorAll('#session-form input[name="exerciseIds"]').forEach((input) => {
+      input.checked = false;
+    });
+  }
+  if (btn.dataset.selectTheme) {
+    document.querySelectorAll('#session-form input[name="exerciseIds"]').forEach((input) => {
+      const ex = exerciseById(input.value);
+      input.checked = Boolean(ex && ex.theme === btn.dataset.selectTheme);
+    });
   }
   if (btn.dataset.delete) {
     state.exercises = state.exercises.filter((ex) => ex.id !== btn.dataset.delete);
@@ -710,8 +778,8 @@ app.addEventListener('click', async (event) => {
     persist();
     go('home');
   }
-  if (btn.dataset.stopSession) stopSession();
-  if (btn.dataset.nextFree && session) {
+  if ('stopSession' in btn.dataset) stopSession();
+  if ('nextFree' in btn.dataset && session) {
     session.index += 1;
     session.round += 1;
     if (session.round > session.rounds) finishSession();

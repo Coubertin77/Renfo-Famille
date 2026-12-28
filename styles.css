@@ -255,22 +255,83 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .session.rest { background: linear-gradient(180deg, #4a241c, #ff6b4a); color: white; }
 .session.ready { background: linear-gradient(180deg, #1b2d4a, #3b6cff); color: white; }
 
-.timer-ring {
-  width: min(72vw, 280px);
-  height: min(72vw, 280px);
-  margin: 0 auto;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(255,255,255,0.12);
-  border: 8px solid rgba(255,255,255,0.28);
+.session-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
 }
 
-.timer-ring strong { font-size: 4.2rem; line-height: 1; }
-.phase { text-align: center; letter-spacing: 0.12em; font-weight: 800; }
+.session-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 700;
+}
+
+.phase { letter-spacing: 0.12em; font-weight: 800; }
+.session-time { font-size: 1rem; opacity: 0.9; }
+
+.session-main {
+  display: grid;
+  align-content: center;
+  gap: 0.8rem;
+}
+
+.session-visual {
+  width: min(92vw, 520px);
+  margin: 0 auto;
+  background: rgba(255,255,255,0.14);
+  border-radius: 28px;
+  overflow: hidden;
+}
+
+.session-visual img,
+.session-visual svg {
+  width: 100%;
+  height: min(42vh, 320px);
+  object-fit: contain;
+  display: block;
+}
 
 .session-exercise { text-align: center; }
-.session-exercise h2 { font-size: 1.6rem; margin-bottom: 0.3rem; }
+.session-exercise h2 {
+  font-size: clamp(2.2rem, 8vw, 4.2rem);
+  line-height: 1.05;
+  margin-bottom: 0.45rem;
+}
+.session-exercise p { font-size: 1.05rem; opacity: 0.92; }
+
+.pick-toolbar, .pick-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pick-group {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.4rem;
+}
+
+.form label.pick-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.7rem 0.8rem;
+  font-weight: 600;
+}
+
+.form .pick-item input {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  flex: 0 0 auto;
+}
 
 .lock {
   min-height: 100dvh;

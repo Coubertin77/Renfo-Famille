@@ -215,6 +215,7 @@ export function defaultState() {
       soundMode: 'both',
       volume: 0.8,
       rounds: 8,
+      tabataExerciseIds: [],
     },
     history: [],
     updatedAt: new Date().toISOString(),
