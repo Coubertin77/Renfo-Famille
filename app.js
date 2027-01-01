@@ -1,14 +1,14 @@
-import { defaultState, THEMES } from './seed.js?v=9';
-import { diagramSvg, DIAGRAMS } from './diagrams.js?v=9';
-import { KNOWLEDGE } from './knowledge.js?v=9';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=9';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=9';
-import { isCloudConfigured } from './supabase-config.js?v=9';
+import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=10';
+import { diagramSvg, DIAGRAMS } from './diagrams.js?v=10';
+import { KNOWLEDGE } from './knowledge.js?v=10';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=10';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=10';
+import { isCloudConfigured } from './supabase-config.js?v=10';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
   pauseAllMusic, resumeAllMusic,
-} from './audio.js?v=9';
+} from './audio.js?v=10';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -37,11 +37,55 @@ function toast(message) {
 }
 
 function themeById(id) {
-  return THEMES.find((t) => t.id === id);
+  return THEMES.find((t) => t.id === id) || THEMES[0];
 }
 
 function exercisesOf(theme) {
   return state.exercises.filter((ex) => ex.theme === theme);
+}
+
+function classifyRnpTheme(ex) {
+  const text = `${ex.name || ''} ${ex.cues || ''} ${ex.note || ''}`.toLowerCase();
+  if (text.includes('balle')) return 'rnp-balles';
+  if (/t[eê]te|regard|yeux|nuque|cervic/.test(text)) return 'rnp-tete';
+  if (/anti[-\s]?rot|rotation/.test(text)) return 'rnp-anti';
+  if (/hanche|charni/.test(text)) return 'rnp-hanches';
+  return 'rnp-balles';
+}
+
+function themeCard(theme) {
+  return `<button class="theme-card" data-theme="${theme.id}">
+    <div class="emoji">${theme.emoji}</div>
+    <h3>${theme.name}</h3>
+    <p>${theme.blurb} · ${exercisesOf(theme.id).length} exercices</p>
+  </button>`;
+}
+
+function syncCatalog() {
+  let changed = false;
+  state.exercises = state.exercises.map((ex) => {
+    const known = THEMES.some((theme) => theme.id === ex.theme);
+    if (ex.theme === 'rnp' || !known) {
+      changed = true;
+      return { ...ex, theme: classifyRnpTheme(ex) };
+    }
+    return ex;
+  });
+  for (const seed of SEED_EXERCISES) {
+    if (state.exercises.some((ex) => ex.id === seed.id)) continue;
+    state.exercises.push({
+      ...seed,
+      photoUrl: '',
+      videoUrl: '',
+      videoFileUrl: '',
+      custom: false,
+    });
+    if (Array.isArray(state.settings.tabataExerciseIds) && state.settings.tabataExerciseIds.length) {
+      state.settings.tabataExerciseIds.push(seed.id);
+    }
+    changed = true;
+  }
+  if (changed) persist();
 }
 
 function exerciseById(id) {
@@ -166,7 +210,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
-    <p class="muted">Version 9</p>
+    <p class="muted">Version 10</p>
   </form></div>`;
 }
 
@@ -183,12 +227,11 @@ function renderHome() {
       </div>
     </section>
     <div class="grid-themes">
-      ${THEMES.map((theme) => `
-        <button class="theme-card" data-theme="${theme.id}">
-          <div class="emoji">${theme.emoji}</div>
-          <h3>${theme.name}</h3>
-          <p>${theme.blurb} · ${exercisesOf(theme.id).length} exercices</p>
-        </button>`).join('')}
+      ${THEMES.filter((theme) => theme.group !== 'rnp').map(themeCard).join('')}
+    </div>
+    <div class="section-title"><h3>Labo RNP</h3></div>
+    <div class="grid-themes">
+      ${THEMES.filter((theme) => theme.group === 'rnp').map(themeCard).join('')}
     </div>
     <div class="section-title"><h3>Raccourcis</h3></div>
     <div class="wrap">
@@ -413,7 +456,7 @@ function renderKnowledge() {
     <div class="page-head">
       <button class="btn btn-soft" data-go="more">← Plus</button>
       <h2>Connaissances RNP</h2>
-      <p class="muted">Fiches rédigées à partir des pages publiques de LabO RNP, avec lien vers la source. Les exercices filmés de leur formation restent chez eux : ajoutez les vôtres dans Labo RNP.</p>
+      <p class="muted">Fiches rédigées à partir des pages publiques de LabO RNP, avec lien vers la source. Les exercices filmés de leur formation restent chez eux : ajoutez les vôtres dans les rubriques Labo RNP.</p>
     </div>
     <div class="stack">
       ${KNOWLEDGE.map((item) => `
@@ -833,9 +876,10 @@ async function boot() {
     }
   }
 
+  syncCatalog();
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }

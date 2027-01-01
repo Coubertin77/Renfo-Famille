@@ -190,6 +190,16 @@ const figures = {
     <path d="M96 88 L96 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
     <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
   `),
+  ball: svg(`
+    <circle cx="92" cy="38" r="10" fill="${ink}"/>
+    <path d="M92 48 L92 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 86 L78 126" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 86 L138 70" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 64 L64 82" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 64 L124 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="138" cy="108" r="13" fill="${teal}"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
   default: svg(`
     <circle cx="120" cy="48" r="14" fill="${ink}"/>
     <path d="M120 62 L120 104" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
@@ -226,6 +236,7 @@ export const DIAGRAMS = [
   { id: 'iso_squat', label: 'Iso squat' },
   { id: 'breath', label: 'Respiration' },
   { id: 'walk', label: 'Marche' },
+  { id: 'ball', label: 'Balle' },
   { id: 'default', label: 'Silhouette' },
 ];
 

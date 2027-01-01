@@ -23,7 +23,7 @@ Pour le téléphone, mettez l'application en ligne (partie 3).
 
 2) CE QUE VOUS POUVEZ FAIRE
 ---------------------------
-- Accueil : thèmes Abdos, Bras, Jambes, Labo RNP
+- Accueil : thèmes Abdos, Bras, Jambes, puis Labo RNP (balles, tête, charnières-hanches, anti-rotation)
 - Séance : Tabata 20-10, Tabata 30-10, ou mode libre
 - Ajouter : nouvel exercice, choix d’un picto, photo, lien YouTube ou fichier vidéo
 - Plus → Musique : rythme intégré + vos fichiers audio

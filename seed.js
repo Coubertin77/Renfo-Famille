@@ -2,7 +2,10 @@ export const THEMES = [
   { id: 'abdos', name: 'Abdos', emoji: '🔥', color: '#ff6b4a', blurb: 'Gainage et sangle' },
   { id: 'bras', name: 'Bras', emoji: '💪', color: '#0f9d8e', blurb: 'Poussée et tirage' },
   { id: 'jambes', name: 'Jambes', emoji: '🦵', color: '#3b6cff', blurb: 'Force et appuis' },
-  { id: 'rnp', name: 'Labo RNP', emoji: '🧠', color: '#7c5cbf', blurb: 'Entrées et qualité' },
+  { id: 'rnp-balles', name: 'Exercices balles Labo RNP', emoji: '⚽', color: '#7c5cbf', blurb: 'Balles et coordination', group: 'rnp' },
+  { id: 'rnp-tete', name: 'Exercices Tête Labo RNP', emoji: '🧠', color: '#7c5cbf', blurb: 'Tête, regard, équilibre', group: 'rnp' },
+  { id: 'rnp-hanches', name: 'Exercices Charnières-Hanches', emoji: '🦵', color: '#7c5cbf', blurb: 'Hanches et charnière', group: 'rnp' },
+  { id: 'rnp-anti', name: 'Exercices anti-rotation', emoji: '🛡️', color: '#7c5cbf', blurb: 'Tenir sans tourner', group: 'rnp' },
 ];
 
 export const SEED_EXERCISES = [
@@ -143,7 +146,7 @@ export const SEED_EXERCISES = [
   },
   {
     id: 'rnp-gaze',
-    theme: 'rnp',
+    theme: 'rnp-balles',
     name: 'Regard stable + équilibre',
     diagram: 'gaze',
     cues: 'Debout sur une jambe, fixez un point devant vous. Changez de jambe. Cherchez la stabilité avant la durée.',
@@ -153,7 +156,7 @@ export const SEED_EXERCISES = [
   },
   {
     id: 'rnp-feet',
-    theme: 'rnp',
+    theme: 'rnp-balles',
     name: 'Appuis des pieds',
     diagram: 'feet',
     cues: 'Pieds nus si possible. Sentez talon, gros orteil, petit orteil. Restez grand, respiration calme.',
@@ -163,7 +166,7 @@ export const SEED_EXERCISES = [
   },
   {
     id: 'rnp-iso-squat',
-    theme: 'rnp',
+    theme: 'rnp-balles',
     name: 'Iso squat doux',
     diagram: 'iso_squat',
     cues: 'Descendez à mi-squat et tenez. Genoux dans l’axe, regard stable, tension modérée.',
@@ -173,7 +176,7 @@ export const SEED_EXERCISES = [
   },
   {
     id: 'rnp-breath',
-    theme: 'rnp',
+    theme: 'rnp-balles',
     name: 'Respiration 4 temps',
     diagram: 'breath',
     cues: 'Inspirez 4 temps, pause 4, expirez 4, pause 4. Épaules lourdes, mâchoire relâchée.',
@@ -183,13 +186,23 @@ export const SEED_EXERCISES = [
   },
   {
     id: 'rnp-walk',
-    theme: 'rnp',
+    theme: 'rnp-balles',
     name: 'Marche lente observée',
     diagram: 'walk',
     cues: 'Marchez lentement. Observez si un côté est plus raide, si le regard saute, si un pied claque.',
     child: 'Version enfant : marcher sur une ligne imaginaire.',
     tempo: '1 à 2 minutes',
     note: 'LabO RNP présente la marche comme un premier filtre d’observation.',
+  },
+  {
+    id: 'rnp-balle-sous-jambe',
+    theme: 'rnp-balles',
+    name: 'Balle sous la jambe',
+    diagram: 'ball',
+    cues: 'Debout, passez la balle sous une jambe puis sous l’autre. Gardez le regard stable et le buste droit.',
+    child: 'Version enfant : tenez un mur, passez la balle lentement sous la jambe.',
+    tempo: '8 à 10 passages par jambe',
+    note: 'Exercice de balle pour la coordination et l’équilibre.',
   },
 ];
 
