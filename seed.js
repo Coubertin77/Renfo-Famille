@@ -216,6 +216,8 @@ export function defaultState() {
       volume: 0.8,
       rounds: 8,
       tabataExerciseIds: [],
+      tabataShuffle: false,
+      musicStyle: 'energy',
     },
     history: [],
     updatedAt: new Date().toISOString(),

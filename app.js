@@ -1,13 +1,14 @@
-import { defaultState, THEMES } from './seed.js?v=7';
-import { diagramSvg } from './diagrams.js?v=7';
-import { KNOWLEDGE } from './knowledge.js?v=7';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=7';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=7';
-import { isCloudConfigured } from './supabase-config.js?v=7';
+import { defaultState, THEMES } from './seed.js?v=8';
+import { diagramSvg } from './diagrams.js?v=8';
+import { KNOWLEDGE } from './knowledge.js?v=8';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=8';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=8';
+import { isCloudConfigured } from './supabase-config.js?v=8';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
-} from './audio.js?v=7';
+  pauseAllMusic, resumeAllMusic,
+} from './audio.js?v=8';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -19,6 +20,14 @@ let sessionTimer = null;
 let cloudStatus = isCloudConfigured() ? 'sync' : 'local';
 let unlocked = false;
 let objectUrls = [];
+let lastSessionPhase = null;
+
+const MUSIC_STYLES = [
+  ['energy', 'Énergie'],
+  ['pulse', 'Pulse'],
+  ['soft', 'Léger, pour les enfants'],
+  ['custom', 'Mes fichiers'],
+];
 
 function toast(message) {
   toastEl.hidden = false;
@@ -153,7 +162,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
-    <p class="muted">Version 7</p>
+    <p class="muted">Version 8</p>
   </form></div>`;
 }
 
@@ -275,11 +284,20 @@ function renderSessionSetup(preset) {
       <label>Tours <input name="rounds" type="number" min="1" max="30" value="${rounds}"></label>
       <label>Son
         <select name="soundMode">
-          <option value="both" ${state.settings.soundMode === 'both' ? 'selected' : ''}>Musique + bips</option>
+          <option value="both" ${state.settings.soundMode === 'both' ? 'selected' : ''}>Musique + Go / Stop</option>
           <option value="music" ${state.settings.soundMode === 'music' ? 'selected' : ''}>Musique seulement</option>
-          <option value="beeps" ${state.settings.soundMode === 'beeps' ? 'selected' : ''}>Bips seulement</option>
+          <option value="beeps" ${state.settings.soundMode === 'beeps' ? 'selected' : ''}>Go / Stop seulement</option>
           <option value="mute" ${state.settings.soundMode === 'mute' ? 'selected' : ''}>Silence</option>
         </select>
+      </label>
+      <label>Musique
+        <select name="musicStyle">
+          ${MUSIC_STYLES.map(([id, label]) => `<option value="${id}" ${state.settings.musicStyle === id ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" name="shuffle" ${state.settings.tabataShuffle ? 'checked' : ''}>
+        <span>Ordre aléatoire</span>
       </label>
       <div class="pick-toolbar">
         <strong>Exercices</strong>
@@ -318,38 +336,55 @@ function sessionDisplayExercise() {
   return currentSessionExercise();
 }
 
+function sessionCallLabel() {
+  if (!session) return '';
+  if (session.paused) return 'PAUSE';
+  if (session.phase === 'work') return 'GO';
+  if (session.phase === 'rest') return 'STOP';
+  if (session.phase === 'done') return 'FIN';
+  return 'PRÊT';
+}
+
 function renderSession() {
   const ex = sessionDisplayExercise();
-  const phaseClass = session.phase === 'work' ? 'work' : session.phase === 'rest' ? 'rest' : session.phase === 'done' ? 'ready' : 'ready';
-  const phaseLabel = session.phase === 'work' ? 'EFFORT' : session.phase === 'rest' ? 'REPOS' : session.phase === 'done' ? 'TERMINÉ' : 'PRÊT';
+  const phaseClass = session.paused
+    ? 'paused'
+    : session.phase === 'work' ? 'work' : session.phase === 'rest' ? 'rest' : 'ready';
+  const phaseChanged = lastSessionPhase !== `${session.phase}-${session.paused ? 'p' : 'r'}`;
+  lastSessionPhase = `${session.phase}-${session.paused ? 'p' : 'r'}`;
+  const call = sessionCallLabel();
   const title = session.phase === 'done'
     ? 'Séance finie'
     : session.phase === 'rest' && session.round < session.rounds
       ? (ex ? ex.name : '')
       : (ex ? ex.name : 'Séance finie');
-  const subtitle = session.phase === 'done'
-    ? 'Bravo, la séance est enregistrée.'
-    : session.phase === 'rest' && session.round < session.rounds
-      ? 'Préparez le prochain exercice'
-      : (ex ? ex.cues : '');
-  app.innerHTML = `<div class="session ${phaseClass}">
+  const subtitle = session.paused
+    ? 'La séance est en pause.'
+    : session.phase === 'done'
+      ? 'Bravo, la séance est enregistrée.'
+      : session.phase === 'rest' && session.round < session.rounds
+        ? 'STOP · Préparez le prochain exercice'
+        : (ex ? ex.cues : '');
+  app.innerHTML = `<div class="session ${phaseClass}${phaseChanged ? ' flash' : ''}">
     <div class="session-top">
       <button class="btn" data-stop-session="1">Quitter</button>
       <div class="session-meta">
-        <span class="phase">${phaseLabel}</span>
+        <span class="phase">${call}</span>
         <span class="session-time">${session.mode === 'free' && session.phase !== 'done' ? 'Libre' : session.remaining + ' s'}</span>
         <span>${session.round}/${session.rounds}</span>
       </div>
     </div>
     <div class="session-main">
+      <div class="session-call">${call}</div>
       ${session.phase === 'done' ? '' : sessionMediaHtml(ex)}
       <div class="session-exercise">
         <h2>${title}</h2>
         <p>${subtitle}</p>
       </div>
     </div>
-    <div class="hero-actions">
-      ${session.mode === 'free' && session.phase !== 'done' ? '<button class="btn btn-block" data-next-free="1">Exercice suivant</button>' : ''}
+    <div class="session-actions">
+      ${session.phase !== 'done' ? `<button class="btn btn-block" data-pause-session="1">${session.paused ? 'Reprendre' : 'Pause'}</button>` : ''}
+      ${session.mode === 'free' && session.phase !== 'done' && !session.paused ? '<button class="btn btn-block" data-next-free="1">Exercice suivant</button>' : ''}
       ${session.phase === 'done' ? '<button class="btn btn-block" data-go="home">Retour à l’accueil</button>' : ''}
     </div>
   </div>`;
@@ -389,19 +424,30 @@ function renderMusic() {
     <div class="page-head">
       <button class="btn btn-soft" data-go="more">← Plus</button>
       <h2>Musique Tabata</h2>
-      <p class="muted">Deux sources : un rythme libre intégré, et vos propres fichiers audio.</p>
+      <p class="muted">Choisissez un style intégré, ou ajoutez vos propres fichiers audio.</p>
     </div>
     <div class="card form">
       <label>Volume
         <input id="volume" type="range" min="0" max="1" step="0.05" value="${state.settings.volume}">
       </label>
-      <p class="muted">Le rythme intégré est généré par l’application, sans chanson commerciale. Pour une chanson Tabata, ajoutez un fichier dont vous avez le droit d’usage.</p>
+      <label>Style intégré
+        <select id="music-style">
+          ${MUSIC_STYLES.filter(([id]) => id !== 'custom').map(([id, label]) => `<option value="${id}" ${state.settings.musicStyle === id ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
+      </label>
+      <p class="muted">Les styles sont créés par l’application, sans chanson commerciale. Pour une vraie chanson, ajoutez un fichier dont vous avez le droit d’usage.</p>
+      <div class="wrap">
+        <button class="btn btn-soft" type="button" data-preview-style="energy">Écouter Énergie</button>
+        <button class="btn btn-soft" type="button" data-preview-style="pulse">Écouter Pulse</button>
+        <button class="btn btn-soft" type="button" data-preview-style="soft">Écouter Léger</button>
+        <button class="btn btn-soft" type="button" data-stop-preview="1">Stop</button>
+      </div>
       <label>Ajouter un fichier audio
         <input id="track-file" type="file" accept="audio/*">
       </label>
     </div>
     <div class="card" style="margin-top:0.8rem">
-      <div class="track"><strong>Rythme intégré</strong><span class="muted">toujours dispo</span></div>
+      <div class="track"><strong>Styles intégrés</strong><span class="muted">toujours dispo</span></div>
       ${state.tracks.map((t) => `
         <div class="track">
           <span>${t.name}</span>
@@ -487,6 +533,15 @@ function pickExercises(ids) {
   return state.exercises.filter((ex) => wanted.has(ex.id));
 }
 
+function shuffleList(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 async function resolveTrackUrl(track) {
   if (track.url) return track.url;
   if (track.mediaId) {
@@ -504,15 +559,18 @@ async function startMusicForSession() {
   const volume = Number(state.settings.volume) || 0.8;
   stopAllMusic();
   if (mode === 'mute' || mode === 'beeps') return;
-  const custom = state.tracks[0];
-  if (custom) {
-    const url = await resolveTrackUrl(custom);
-    if (url) {
-      startUserTrack(url, volume);
-      return;
+  const style = state.settings.musicStyle || 'energy';
+  if (style === 'custom') {
+    const custom = state.tracks[0];
+    if (custom) {
+      const url = await resolveTrackUrl(custom);
+      if (url) {
+        startUserTrack(url, volume);
+        return;
+      }
     }
   }
-  startGeneratedMusic(volume);
+  startGeneratedMusic(volume, style === 'custom' ? 'energy' : style);
 }
 
 function beepForPhase() {
@@ -529,7 +587,9 @@ function finishSession() {
   stopAllMusic();
   playEndBeep(Number(state.settings.volume) || 0.8);
   session.phase = 'done';
+  session.paused = false;
   session.remaining = 0;
+  lastSessionPhase = null;
   state.history.unshift({
     date: new Date().toLocaleString('fr-FR'),
     profileId: state.activeProfileId,
@@ -541,7 +601,7 @@ function finishSession() {
 }
 
 function tickSession() {
-  if (!session || session.mode === 'free') return;
+  if (!session || session.mode === 'free' || session.paused) return;
   session.remaining -= 1;
   if (session.remaining <= 3 && session.remaining > 0 && state.settings.soundMode !== 'mute' && state.settings.soundMode !== 'music') {
     playTick(Number(state.settings.volume) || 0.8);
@@ -586,8 +646,11 @@ async function startSession(form) {
   state.settings.soundMode = form.soundMode.value;
   state.settings.rounds = rounds;
   state.settings.tabataExerciseIds = ids;
+  state.settings.tabataShuffle = Boolean(form.shuffle?.checked);
+  state.settings.musicStyle = form.musicStyle.value;
   persist();
-  const list = pickExercises(ids);
+  let list = pickExercises(ids);
+  if (state.settings.tabataShuffle) list = shuffleList(list);
   if (!list.length) {
     toast('Cochez au moins un exercice.');
     return;
@@ -604,7 +667,9 @@ async function startSession(form) {
     rest: 10,
     phase: mode === 'free' ? 'work' : 'ready',
     remaining: mode === 'free' ? 0 : 5,
+    paused: false,
   };
+  lastSessionPhase = null;
   await startMusicForSession();
   if (mode !== 'free') {
     sessionTimer = setInterval(tickSession, 1000);
@@ -617,7 +682,25 @@ function stopSession() {
   sessionTimer = null;
   stopAllMusic();
   session = null;
+  lastSessionPhase = null;
   go('home');
+}
+
+function pauseSession() {
+  if (!session || session.paused || session.phase === 'done') return;
+  session.paused = true;
+  clearInterval(sessionTimer);
+  sessionTimer = null;
+  pauseAllMusic();
+  render();
+}
+
+function resumeSession() {
+  if (!session || !session.paused) return;
+  session.paused = false;
+  resumeAllMusic();
+  if (session.mode !== 'free') sessionTimer = setInterval(tickSession, 1000);
+  render();
 }
 
 async function fileToStoredUrl(file, folder) {
@@ -733,7 +816,7 @@ async function boot() {
 
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }
@@ -780,6 +863,10 @@ app.addEventListener('click', async (event) => {
     go('home');
   }
   if ('stopSession' in btn.dataset) stopSession();
+  if ('pauseSession' in btn.dataset) {
+    if (session?.paused) resumeSession();
+    else pauseSession();
+  }
   if ('nextFree' in btn.dataset && session) {
     session.index += 1;
     session.round += 1;
@@ -792,6 +879,11 @@ app.addEventListener('click', async (event) => {
     const url = await resolveTrackUrl(track);
     startUserTrack(url, Number(state.settings.volume) || 0.8);
   }
+  if (btn.dataset.previewStyle) {
+    unlockAudio();
+    startGeneratedMusic(Number(state.settings.volume) || 0.8, btn.dataset.previewStyle);
+  }
+  if ('stopPreview' in btn.dataset) stopAllMusic();
 });
 
 app.addEventListener('submit', async (event) => {
@@ -837,6 +929,10 @@ app.addEventListener('change', async (event) => {
   if (event.target.id === 'volume') {
     state.settings.volume = Number(event.target.value);
     setUserVolume(state.settings.volume);
+    persist();
+  }
+  if (event.target.id === 'music-style') {
+    state.settings.musicStyle = event.target.value;
     persist();
   }
   if (event.target.id === 'track-file' && event.target.files[0]) {

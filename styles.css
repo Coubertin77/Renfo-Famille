@@ -251,9 +251,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
   gap: 0.8rem;
 }
 
-.session.work { background: linear-gradient(180deg, #123c36, #0f9d8e); color: white; }
-.session.rest { background: linear-gradient(180deg, #4a241c, #ff6b4a); color: white; }
+.session.work { background: linear-gradient(180deg, #064e2a, #12b35a); color: white; }
+.session.rest { background: linear-gradient(180deg, #7a1212, #e23b2f); color: white; }
 .session.ready { background: linear-gradient(180deg, #1b2d4a, #3b6cff); color: white; }
+.session.paused { background: linear-gradient(180deg, #2b2b2b, #5a5a5a); color: white; }
+.session.flash { animation: phase-flash 0.35s ease; }
+
+@keyframes phase-flash {
+  0% { filter: brightness(1.35); }
+  100% { filter: brightness(1); }
+}
+
+.session-call {
+  text-align: center;
+  font-size: clamp(3.4rem, 16vw, 6.6rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 0.9;
+  text-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+
+.session-actions {
+  display: grid;
+  gap: 0.6rem;
+}
 
 .session-top {
   display: flex;
@@ -289,7 +310,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .session-visual img,
 .session-visual svg {
   width: 100%;
-  height: min(42vh, 320px);
+  height: min(32vh, 240px);
   object-fit: contain;
   display: block;
 }
@@ -327,6 +348,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .form .pick-item input {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.form label.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.form .check-row input {
   width: 1.15rem;
   height: 1.15rem;
   padding: 0;
