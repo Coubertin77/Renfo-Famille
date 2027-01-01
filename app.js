@@ -1,14 +1,14 @@
-import { defaultState, THEMES } from './seed.js?v=8';
-import { diagramSvg } from './diagrams.js?v=8';
-import { KNOWLEDGE } from './knowledge.js?v=8';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=8';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=8';
-import { isCloudConfigured } from './supabase-config.js?v=8';
+import { defaultState, THEMES } from './seed.js?v=9';
+import { diagramSvg, DIAGRAMS } from './diagrams.js?v=9';
+import { KNOWLEDGE } from './knowledge.js?v=9';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=9';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=9';
+import { isCloudConfigured } from './supabase-config.js?v=9';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
   pauseAllMusic, resumeAllMusic,
-} from './audio.js?v=8';
+} from './audio.js?v=9';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -92,6 +92,10 @@ function youtubeEmbed(url) {
   return match ? `https://www.youtube.com/embed/${match[1]}` : '';
 }
 
+function showsPhoto(ex) {
+  return Boolean(ex?.photoUrl) && ex.usePhoto !== false;
+}
+
 function mediaHtml(ex) {
   if (ex.videoUrl && youtubeEmbed(ex.videoUrl)) {
     return `<div class="media-box"><iframe src="${youtubeEmbed(ex.videoUrl)}" allowfullscreen title="Vidéo"></iframe></div>`;
@@ -99,7 +103,7 @@ function mediaHtml(ex) {
   if (ex.videoFileUrl) {
     return `<div class="media-box"><video src="${ex.videoFileUrl}" controls playsinline></video></div>`;
   }
-  if (ex.photoUrl) {
+  if (showsPhoto(ex)) {
     return `<div class="media-box"><img src="${ex.photoUrl}" alt="${ex.name}"></div>`;
   }
   return `<div class="media-box">${diagramSvg(ex.diagram)}</div>`;
@@ -107,7 +111,7 @@ function mediaHtml(ex) {
 
 function sessionMediaHtml(ex) {
   if (!ex) return '';
-  if (ex.photoUrl) {
+  if (showsPhoto(ex)) {
     return `<div class="session-visual"><img src="${ex.photoUrl}" alt="${ex.name}"></div>`;
   }
   return `<div class="session-visual">${diagramSvg(ex.diagram)}</div>`;
@@ -122,7 +126,7 @@ function selectedExerciseIds() {
 }
 
 function thumbHtml(ex) {
-  if (ex.photoUrl) return `<div class="thumb"><img src="${ex.photoUrl}" alt=""></div>`;
+  if (showsPhoto(ex)) return `<div class="thumb"><img src="${ex.photoUrl}" alt=""></div>`;
   return `<div class="thumb">${diagramSvg(ex.diagram)}</div>`;
 }
 
@@ -162,7 +166,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
-    <p class="muted">Version 8</p>
+    <p class="muted">Version 9</p>
   </form></div>`;
 }
 
@@ -249,7 +253,7 @@ function renderAdd(editId) {
   app.innerHTML = `<div class="shell">
     ${topbar()}
     <div class="page-head"><h2>${ex ? 'Modifier l’exercice' : 'Ajouter un exercice'}</h2>
-    <p class="muted">Photo, schéma déjà fourni, ou vidéo YouTube / fichier.</p></div>
+    <p class="muted">Choisissez un picto, ou ajoutez une photo / une vidéo.</p></div>
     <form class="card form" id="exercise-form">
       <input type="hidden" name="exerciseId" value="${ex?.id || ''}">
       <label>Nom <input name="name" required value="${ex?.name || ''}" placeholder="Ex. Superman"></label>
@@ -258,6 +262,19 @@ function renderAdd(editId) {
       </label>
       <label>Consigne <textarea name="cues" rows="3" required placeholder="Comment faire le mouvement">${ex?.cues || ''}</textarea></label>
       <label>Version enfants <input name="child" value="${ex?.child || ''}" placeholder="Optionnel"></label>
+      <div>
+        <strong>Picto</strong>
+        <p class="muted">Touchez un dessin. Le style reste le même pour tous les exercices.</p>
+        <div class="picto-grid">
+          ${DIAGRAMS.map((item) => `
+            <label class="picto-item">
+              <input type="radio" name="diagram" value="${item.id}" ${(ex?.diagram || 'default') === item.id ? 'checked' : ''}>
+              ${diagramSvg(item.id)}
+              <span>${item.label}</span>
+            </label>`).join('')}
+        </div>
+      </div>
+      ${ex?.photoUrl ? `<label class="check-row"><input type="checkbox" name="usePhoto" ${ex.usePhoto !== false ? 'checked' : ''}><span>Afficher la photo plutôt que le picto</span></label>` : ''}
       <label>Photo ou schéma <input name="photo" type="file" accept="image/*"></label>
       <label>Lien vidéo YouTube <input name="videoUrl" value="${ex?.videoUrl || ''}" placeholder="https://youtu.be/..."></label>
       <label>Ou fichier vidéo <input name="videoFile" type="file" accept="video/*"></label>
@@ -742,9 +759,10 @@ async function saveExercise(form) {
     cues: form.cues.value.trim(),
     child: form.child.value.trim(),
     tempo: existing?.tempo || 'Libre',
-    diagram: existing?.diagram || 'default',
+    diagram: form.diagram?.value || existing?.diagram || 'default',
     photoUrl: existing?.photoUrl || '',
     photoMediaId: existing?.photoMediaId || '',
+    usePhoto: existing?.photoUrl ? Boolean(form.usePhoto?.checked) : false,
     videoUrl: form.videoUrl.value.trim(),
     videoFileUrl: existing?.videoFileUrl || '',
     videoMediaId: existing?.videoMediaId || '',
@@ -758,6 +776,7 @@ async function saveExercise(form) {
     const stored = await fileToStoredUrl(compressed, 'photos');
     payload.photoUrl = stored.url;
     payload.photoMediaId = stored.mediaId || '';
+    payload.usePhoto = true;
   }
 
   const videoFile = form.videoFile.files[0];
@@ -816,7 +835,7 @@ async function boot() {
 
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }

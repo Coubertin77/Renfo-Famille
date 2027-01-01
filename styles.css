@@ -367,6 +367,53 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: 0 0 auto;
 }
 
+.picto-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+}
+
+.form label.picto-item {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+  background: white;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 0.45rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+.form label.picto-item:has(input:checked) {
+  border-color: var(--teal);
+  background: var(--bg-2);
+}
+
+.form .picto-item input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.picto-item svg {
+  width: 100%;
+  height: 78px;
+  display: block;
+}
+
+@media (min-width: 800px) {
+  .picto-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
 .lock {
   min-height: 100dvh;
   display: grid;

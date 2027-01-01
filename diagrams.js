@@ -149,6 +149,47 @@ const figures = {
     <path d="M120 86 L148 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
     <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
   `),
+  squat: svg(`
+    <circle cx="120" cy="40" r="10" fill="${ink}"/>
+    <path d="M120 50 L120 86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 86 L92 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 86 L148 124" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 68 L92 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 68 L148 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  superman: svg(`
+    <circle cx="58" cy="78" r="10" fill="${ink}"/>
+    <path d="M68 80 H168" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M88 80 L70 58" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M168 80 L198 62" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  jump: svg(`
+    <circle cx="120" cy="34" r="10" fill="${ink}"/>
+    <path d="M120 44 L120 82" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 58 L92 42" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 58 L148 42" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 82 L100 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M120 82 L140 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  bird_dog: svg(`
+    <circle cx="62" cy="62" r="10" fill="${ink}"/>
+    <path d="M72 66 L150 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 70 L80 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M150 78 L176 112" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 70 L58 48" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M150 78 L198 58" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  wall_sit: svg(`
+    <path d="M168 28 V128" stroke="${teal}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="132" cy="48" r="10" fill="${ink}"/>
+    <path d="M132 58 L132 88 L96 88" stroke="${ink}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M96 88 L96 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
   default: svg(`
     <circle cx="120" cy="48" r="14" fill="${ink}"/>
     <path d="M120 62 L120 104" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
@@ -158,6 +199,35 @@ const figures = {
     <path d="M120 104 L138 136" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
   `),
 };
+
+export const DIAGRAMS = [
+  { id: 'tap_plank', label: 'Tap plank' },
+  { id: 'mountain', label: 'Mountain climber' },
+  { id: 'dog', label: 'Chien tête en bas' },
+  { id: 'situp', label: 'Venir s’asseoir' },
+  { id: 'iso_push', label: 'Pompes en iso' },
+  { id: 'ecc_push', label: 'Pompes descente' },
+  { id: 'dips', label: 'Dips' },
+  { id: 'curl', label: 'Curl' },
+  { id: 'pullover', label: 'Pull-over' },
+  { id: 'swing', label: 'Swing' },
+  { id: 'single_squat', label: 'Single squat' },
+  { id: 'squat', label: 'Squat' },
+  { id: 'lunge', label: 'Fentes' },
+  { id: 'side_lunge', label: 'Fentes côté' },
+  { id: 'plank', label: 'Planche' },
+  { id: 'deadlift', label: 'Dead lift' },
+  { id: 'superman', label: 'Superman' },
+  { id: 'bird_dog', label: 'Bird dog' },
+  { id: 'jump', label: 'Saut' },
+  { id: 'wall_sit', label: 'Chaise' },
+  { id: 'gaze', label: 'Regard stable' },
+  { id: 'feet', label: 'Appuis' },
+  { id: 'iso_squat', label: 'Iso squat' },
+  { id: 'breath', label: 'Respiration' },
+  { id: 'walk', label: 'Marche' },
+  { id: 'default', label: 'Silhouette' },
+];
 
 export function diagramSvg(key) {
   return figures[key] || figures.default;

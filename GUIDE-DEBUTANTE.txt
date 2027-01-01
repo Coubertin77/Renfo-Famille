@@ -25,7 +25,7 @@ Pour le téléphone, mettez l'application en ligne (partie 3).
 ---------------------------
 - Accueil : thèmes Abdos, Bras, Jambes, Labo RNP
 - Séance : Tabata 20-10, Tabata 30-10, ou mode libre
-- Ajouter : nouvel exercice avec photo, lien YouTube ou fichier vidéo
+- Ajouter : nouvel exercice, choix d’un picto, photo, lien YouTube ou fichier vidéo
 - Plus → Musique : rythme intégré + vos fichiers audio
 - Plus → Connaissances : fiches RNP + vos notes
 - Plus → Profils : vous et vos enfants
