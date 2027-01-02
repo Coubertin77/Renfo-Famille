@@ -200,6 +200,54 @@ const figures = {
     <circle cx="138" cy="108" r="13" fill="${teal}"/>
     <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
   `),
+  hamstring_plank: svg(`
+    <circle cx="52" cy="78" r="10" fill="${ink}"/>
+    <path d="M62 80 H150" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M88 80 L78 118" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M150 80 L176 118" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M150 80 L198 68" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <rect x="168" y="92" width="18" height="14" rx="3" fill="${teal}"/>
+    <path d="M40 124 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  ball_plank: svg(`
+    <circle cx="52" cy="70" r="10" fill="${ink}"/>
+    <path d="M62 74 H158" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M86 74 L76 116" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M158 74 L176 116" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="176" cy="116" r="12" fill="${teal}"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  ball_wall: svg(`
+    <path d="M188 28 V128" stroke="${teal}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="108" cy="42" r="10" fill="${ink}"/>
+    <path d="M108 52 L108 90" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 90 L92 126" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 90 L148 108" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="168" cy="108" r="12" fill="${teal}"/>
+    <path d="M40 130 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  picot: svg(`
+    <circle cx="108" cy="36" r="10" fill="${ink}"/>
+    <path d="M108 46 L108 82" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 82 L86 118" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 82 L138 108" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 60 L84 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M108 60 L132 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="148" cy="118" r="13" fill="${teal}"/>
+    <path d="M148 103 V97 M138 106 L134 100 M158 106 L162 100" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M40 136 H210" stroke="${teal}" stroke-width="4"/>
+  `),
+  toes: svg(`
+    <circle cx="92" cy="36" r="10" fill="${ink}"/>
+    <path d="M92 46 L92 84" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 84 L74 124" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 84 L128 124" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M128 124 H156" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M148 124 L156 112 M156 124 L166 114 M162 124 L172 118" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M92 60 L70 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 60 L114 78" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 136 H210" stroke="${teal}" stroke-width="4"/>
+  `),
   default: svg(`
     <circle cx="120" cy="48" r="14" fill="${ink}"/>
     <path d="M120 62 L120 104" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>
@@ -237,6 +285,11 @@ export const DIAGRAMS = [
   { id: 'breath', label: 'Respiration' },
   { id: 'walk', label: 'Marche' },
   { id: 'ball', label: 'Balle' },
+  { id: 'hamstring_plank', label: 'Planche ischio' },
+  { id: 'ball_plank', label: 'Balle planche' },
+  { id: 'ball_wall', label: 'Balle mur' },
+  { id: 'picot', label: 'Balle picot' },
+  { id: 'toes', label: 'Orteils' },
   { id: 'default', label: 'Silhouette' },
 ];
 

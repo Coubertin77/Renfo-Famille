@@ -1,14 +1,14 @@
-import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=10';
-import { diagramSvg, DIAGRAMS } from './diagrams.js?v=10';
-import { KNOWLEDGE } from './knowledge.js?v=10';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=10';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=10';
-import { isCloudConfigured } from './supabase-config.js?v=10';
+import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=11';
+import { diagramSvg, DIAGRAMS } from './diagrams.js?v=11';
+import { KNOWLEDGE } from './knowledge.js?v=11';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=11';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=11';
+import { isCloudConfigured } from './supabase-config.js?v=11';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
   pauseAllMusic, resumeAllMusic,
-} from './audio.js?v=10';
+} from './audio.js?v=11';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -46,6 +46,7 @@ function exercisesOf(theme) {
 
 function classifyRnpTheme(ex) {
   const text = `${ex.name || ''} ${ex.cues || ''} ${ex.note || ''}`.toLowerCase();
+  if (/orteil|picot|pouce|pieds/.test(text)) return 'rnp-pieds';
   if (text.includes('balle')) return 'rnp-balles';
   if (/t[eê]te|regard|yeux|nuque|cervic/.test(text)) return 'rnp-tete';
   if (/anti[-\s]?rot|rotation/.test(text)) return 'rnp-anti';
@@ -210,7 +211,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
-    <p class="muted">Version 10</p>
+    <p class="muted">Version 11</p>
   </form></div>`;
 }
 
@@ -879,7 +880,7 @@ async function boot() {
   syncCatalog();
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }
