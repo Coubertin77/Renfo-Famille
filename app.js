@@ -1,14 +1,14 @@
-import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=12';
-import { diagramSvg, DIAGRAMS } from './diagrams.js?v=12';
-import { KNOWLEDGE } from './knowledge.js?v=12';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=12';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=12';
-import { isCloudConfigured } from './supabase-config.js?v=12';
+import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=13';
+import { diagramSvg, DIAGRAMS } from './diagrams.js?v=13';
+import { KNOWLEDGE } from './knowledge.js?v=13';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=13';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=13';
+import { isCloudConfigured } from './supabase-config.js?v=13';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
   pauseAllMusic, resumeAllMusic,
-} from './audio.js?v=12';
+} from './audio.js?v=13';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -216,7 +216,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
-    <p class="muted">Version 12</p>
+    <p class="muted">Version 13</p>
   </form></div>`;
 }
 
@@ -286,7 +286,6 @@ function renderExercise() {
     ${mediaHtml(ex)}
     <div class="card" style="margin-top:0.8rem">
       <p class="detail-cues">${ex.cues}</p>
-      ${ex.child ? `<p><strong>Enfants :</strong> ${ex.child.replace(/^Version enfant\s*:\s*/i, '')}</p>` : ''}
       ${ex.note ? `<p class="muted">${ex.note}</p>` : ''}
     </div>
     <div class="hero-actions">
@@ -310,7 +309,6 @@ function renderAdd(editId) {
         <select name="theme">${THEMES.map((t) => `<option value="${t.id}" ${t.id === theme ? 'selected' : ''}>${t.name}</option>`).join('')}</select>
       </label>
       <label>Consigne <textarea name="cues" rows="3" required placeholder="Comment faire le mouvement">${ex?.cues || ''}</textarea></label>
-      <label>Version enfants <input name="child" value="${ex?.child || ''}" placeholder="Optionnel"></label>
       <div>
         <strong>Picto</strong>
         <p class="muted">Touchez un dessin. Le style reste le même pour tous les exercices.</p>
@@ -806,7 +804,7 @@ async function saveExercise(form) {
     theme: form.theme.value,
     name: form.name.value.trim(),
     cues: form.cues.value.trim(),
-    child: form.child.value.trim(),
+    child: '',
     tempo: existing?.tempo || 'Libre',
     diagram: form.diagram?.value || existing?.diagram || 'default',
     photoUrl: existing?.photoUrl || '',
@@ -885,7 +883,7 @@ async function boot() {
   syncCatalog();
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=12', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=13', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }
