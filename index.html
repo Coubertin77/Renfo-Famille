@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link id="main-css" rel="stylesheet" href="./css/styles.css?v=11">
+  <link id="main-css" rel="stylesheet" href="./css/styles.css?v=12">
 </head>
 <body>
   <div id="app">
@@ -25,19 +25,19 @@
   <script>
     (function () {
       var css = document.getElementById('main-css');
-      fetch('./css/styles.css?v=11', { method: 'HEAD' }).then(function (res) {
-        if (!res.ok) css.href = './styles.css?v=11';
+      fetch('./css/styles.css?v=12', { method: 'HEAD' }).then(function (res) {
+        if (!res.ok) css.href = './styles.css?v=12';
       }).catch(function () {
-        css.href = './styles.css?v=11';
+        css.href = './styles.css?v=12';
       });
     })();
   </script>
   <script type="module">
     try {
-      await import('./js/app.js?v=11');
+      await import('./js/app.js?v=12');
     } catch (folderErr) {
       try {
-        await import('./app.js?v=11');
+        await import('./app.js?v=12');
       } catch (rootErr) {
         document.getElementById('app').innerHTML =
           '<div class="boot"><div class="boot-mark">RF</div><p>L’application n’a pas pu démarrer.</p><p>' +

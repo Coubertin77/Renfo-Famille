@@ -1,14 +1,14 @@
-import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=11';
-import { diagramSvg, DIAGRAMS } from './diagrams.js?v=11';
-import { KNOWLEDGE } from './knowledge.js?v=11';
-import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=11';
-import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=11';
-import { isCloudConfigured } from './supabase-config.js?v=11';
+import { defaultState, THEMES, SEED_EXERCISES } from './seed.js?v=12';
+import { diagramSvg, DIAGRAMS } from './diagrams.js?v=12';
+import { KNOWLEDGE } from './knowledge.js?v=12';
+import { loadLocal, saveLocal, putMedia, getMedia, compressImage } from './storage.js?v=12';
+import { fetchCloudData, pushCloudData, uploadMedia } from './cloud.js?v=12';
+import { isCloudConfigured } from './supabase-config.js?v=12';
 import {
   unlockAudio, playWorkBeep, playRestBeep, playEndBeep, playTick,
   startGeneratedMusic, startUserTrack, stopAllMusic, setUserVolume,
   pauseAllMusic, resumeAllMusic,
-} from './audio.js?v=11';
+} from './audio.js?v=12';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -73,7 +73,12 @@ function syncCatalog() {
     return ex;
   });
   for (const seed of SEED_EXERCISES) {
-    if (state.exercises.some((ex) => ex.id === seed.id)) continue;
+    const current = state.exercises.find((ex) => ex.id === seed.id);
+    if (current && seed.theme === 'rnp-pieds' && current.theme !== 'rnp-pieds') {
+      current.theme = 'rnp-pieds';
+      changed = true;
+    }
+    if (current) continue;
     state.exercises.push({
       ...seed,
       photoUrl: '',
@@ -211,7 +216,7 @@ function renderLock() {
     </label>
     <button class="btn btn-primary btn-block" type="submit">Entrer</button>
     <p class="muted">Code de départ : 1234. Vous pourrez le changer dans Plus.</p>
-    <p class="muted">Version 11</p>
+    <p class="muted">Version 12</p>
   </form></div>`;
 }
 
@@ -880,7 +885,7 @@ async function boot() {
   syncCatalog();
   await hydrateMedia();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=12', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
   }
   render();
 }

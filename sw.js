@@ -1,4 +1,4 @@
-const CACHE = 'renfo-famille-v11';
+const CACHE = 'renfo-famille-v12';
 const ASSETS = [
   './',
   './index.html',
